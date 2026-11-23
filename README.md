@@ -68,3 +68,9 @@ Only the OSM dump needs a volume (`/data`); without it, it is regenerated with `
 
 ## Accounts
 Managed by Supabase Auth: email confirmation, password recovery by email, and Google. In Poyo you pick a `@username` the first time. «Borrar mis datos de Poyo» ("Delete my Poyo data") removes only Poyo's data; the Marabunta Labs account and the other apps are untouched.
+
+## Demo data and photos
+The reviews, accounts and photos you see on a fresh deployment may be demo data: demo accounts are flagged as "demo" in the app and are not real people. `scripts/seed-photos.js` turns the photos collected with `tools/review` into demo reviews. Only upload photos you took yourself or that you have the right to republish; the review tool can capture Google Street View and Mapillary imagery, and Google's terms do not allow storing or republishing Street View images (Mapillary's CC BY-SA requires attribution).
+
+## License
+[MIT](LICENSE)
