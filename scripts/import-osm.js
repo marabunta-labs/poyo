@@ -1,9 +1,9 @@
 #!/usr/bin/env node
-// Importa bancos, mesas de pícnic, fuentes y tiendas de alimentación de un volcado .osm.pbf
-// a DATA_DIR/osm/<nombre>.json, que el servidor usa en lugar de Overpass (que se satura).
-// Sin dependencias. Uso:
-//   node scripts/import-osm.js                      # España entera (Geofabrik, ~1,3 GB, se borra al terminar)
-//   node scripts/import-osm.js <url|fichero.pbf> [--name nombre] [--keep]
+// Imports benches, picnic tables, drinking fountains and grocery shops from an .osm.pbf dump
+// into DATA_DIR/osm/<name>.json, which the server uses instead of Overpass (which gets overloaded).
+// No dependencies. Usage:
+//   node scripts/import-osm.js                      # all of Spain (Geofabrik, ~1.3 GB, deleted when done)
+//   node scripts/import-osm.js <url|file.pbf> [--name name] [--keep]
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -14,7 +14,7 @@ const DATA = process.env.DATA_DIR || path.join(__dirname, '..', 'data');
 const OUT_DIR = path.join(DATA, 'osm');
 const DEFAULT_URL = 'https://download.geofabrik.de/europe/spain-latest.osm.pbf';
 
-// ---------- protobuf mínimo ----------
+// ---------- minimal protobuf ----------
 class PB {
   constructor(buf) { this.buf = buf; this.p = 0; }
   more() { return this.p < this.buf.length; }
@@ -30,7 +30,7 @@ function packed(buf, signed) {
   return out;
 }
 
-// ---------- formato PBF: [longitud][cabecera][blob] ... ----------
+// ---------- PBF format: [length][header][blob] ... ----------
 function* blobs(fd, size) {
   const len = Buffer.alloc(4);
   let pos = 0;
@@ -53,7 +53,7 @@ function inflate(blob) {
     if (f === 3) return zlib.inflateSync(pb.bytes());
     pb.skip();
   }
-  throw new Error('Blob con compresión no soportada');
+  throw new Error('Blob with unsupported compression');
 }
 
 function primitiveBlock(buf) {
@@ -71,14 +71,14 @@ function primitiveBlock(buf) {
   return { strings, groups, gran, latOff, lonOff };
 }
 
-// Índices (dentro de la tabla de cadenas de cada bloque) de las etiquetas que nos interesan.
+// Indexes (within each block's string table) of the tags we care about.
 const WANT = ['amenity', 'leisure', 'shop', 'name', 'bench', 'picnic_table', 'drinking_water', 'supermarket', 'convenience', 'general', 'no'];
 function wanted(strings) {
   const W = Object.fromEntries(WANT.map((k) => [k, -2]));
   strings.forEach((b, i) => { if (b.length <= 14) { const s = b.toString(); if (s in W) W[s] = i; } });
   return W;
 }
-function classify(pairs, strings, W) { // pairs = [clave, valor, clave, valor...] → { kind, name } | null
+function classify(pairs, strings, W) { // pairs = [key, value, key, value...] → { kind, name } | null
   let kind = null, name = null, notDrinkable = false;
   for (let j = 0; j < pairs.length; j += 2) {
     const k = pairs[j], v = pairs[j + 1];
@@ -91,7 +91,7 @@ function classify(pairs, strings, W) { // pairs = [clave, valor, clave, valor...
   return kind && !(kind === 'f' && notDrinkable) && { kind, name: name == null ? '' : strings[name].toString().slice(0, 80) };
 }
 
-// Recorre los nodos de un grupo. cb(id, lat, lon, pairs|null) por cada nodo.
+// Walks the nodes of a group. cb(id, lat, lon, pairs|null) for each node.
 function eachDenseNode(buf, B, withTags, cb) {
   const pb = new PB(buf); let ids, lats, lons, kv;
   while (pb.more()) {
@@ -111,7 +111,7 @@ function eachDenseNode(buf, B, withTags, cb) {
   }
 }
 
-function plainNode(buf, B, cb) { // nodos sin comprimir en "dense" (raro, pero válido)
+function plainNode(buf, B, cb) { // nodes not packed in "dense" (rare, but valid)
   const pb = new PB(buf); let id = 0, lat = 0, lon = 0, keys = [], vals = [];
   while (pb.more()) {
     const f = pb.tag();
@@ -133,15 +133,15 @@ function wayInfo(buf) {
   return { id, pairs: keys.flatMap((k, i) => [k, vals[i]]), refs };
 }
 
-// ---------- importación ----------
+// ---------- import ----------
 async function download(url, dest) {
   const r = await fetch(url, { headers: { 'User-Agent': 'poyo-import/1.0' } });
-  if (!r.ok) throw new Error('Descarga fallida: HTTP ' + r.status);
+  if (!r.ok) throw new Error('Download failed: HTTP ' + r.status);
   const total = Number(r.headers.get('content-length')) || 0; let got = 0, last = 0;
   const src = Readable.fromWeb(r.body);
   src.on('data', (c) => {
     got += c.length;
-    if (Date.now() - last > 2000) { last = Date.now(); process.stdout.write(`\r  descargando ${(got / 1e6).toFixed(0)}${total ? '/' + (total / 1e6).toFixed(0) : ''} MB   `); }
+    if (Date.now() - last > 2000) { last = Date.now(); process.stdout.write(`\r  downloading ${(got / 1e6).toFixed(0)}${total ? '/' + (total / 1e6).toFixed(0) : ''} MB   `); }
   });
   await pipeline(src, fs.createWriteStream(dest));
   process.stdout.write('\n');
@@ -149,11 +149,11 @@ async function download(url, dest) {
 
 function importFile(file) {
   const fd = fs.openSync(file, 'r'), size = fs.fstatSync(fd).size;
-  const items = [], pending = []; // pending: ways que necesitan coordenadas de sus nodos
+  const items = [], pending = []; // pending: ways that need coordinates from their nodes
   let nodeBlocks = 0, last = 0;
-  const progress = (pos, what) => { if (Date.now() - last > 2000) { last = Date.now(); process.stdout.write(`\r  ${what} ${Math.round((pos / size) * 100)}% · ${items.length} sitios   `); } };
+  const progress = (pos, what) => { if (Date.now() - last > 2000) { last = Date.now(); process.stdout.write(`\r  ${what} ${Math.round((pos / size) * 100)}% · ${items.length} places   `); } };
 
-  for (const b of blobs(fd, size)) { // pasada 1: nodos con etiquetas y ways con etiquetas
+  for (const b of blobs(fd, size)) { // pass 1: tagged nodes and tagged ways
     if (b.type !== 'OSMData') continue;
     const B = primitiveBlock(inflate(b.data)), W = wanted(B.strings);
     let hasNodes = false;
@@ -180,10 +180,10 @@ function importFile(file) {
       }
     }
     if (hasNodes) nodeBlocks++;
-    progress(b.pos, 'leyendo');
+    progress(b.pos, 'reading');
   }
 
-  // pasada 2: coordenadas de los nodos de las ways (esquina y punto medio → promedio)
+  // pass 2: coordinates of the ways' nodes (first and middle node → average)
   if (pending.length) {
     const need = new Map();
     pending.forEach((w) => { need.set(w.a, null); need.set(w.b, null); });
@@ -198,7 +198,7 @@ function importFile(file) {
           else pb.skip();
         }
       }
-      progress(b.pos, 'coordenadas');
+      progress(b.pos, 'coordinates');
       if (++seen >= nodeBlocks) break;
     }
     for (const w of pending) {
@@ -224,18 +224,18 @@ function importFile(file) {
   let file = src, tmp = null;
   if (/^https?:\/\//.test(src)) {
     file = tmp = path.join(OUT_DIR, `.${name}.download.pbf`);
-    console.log('Descargando', src);
+    console.log('Downloading', src);
     await download(src, file);
   }
   const t0 = Date.now();
-  console.log('Procesando', file);
+  console.log('Processing', file);
   const items = importFile(file);
   if (tmp && !keep) fs.rmSync(tmp);
   const out = path.join(OUT_DIR, name + '.json');
   fs.writeFileSync(out + '.tmp', JSON.stringify({ generated: new Date().toISOString(), source: src, items }));
   fs.renameSync(out + '.tmp', out);
   const n = (k) => items.filter((i) => i[3] === k).length;
-  console.log(`✔ ${items.length} sitios en ${((Date.now() - t0) / 1000).toFixed(0)} s → ${out}`);
-  console.log(`  bancos ${n('b')} · mesas ${n('p')} · fuentes ${n('f')} · tiendas ${n('s')}`);
-  console.log('  Reinicia el servidor para cargarlo.');
+  console.log(`✔ ${items.length} places in ${((Date.now() - t0) / 1000).toFixed(0)} s → ${out}`);
+  console.log(`  benches ${n('b')} · tables ${n('p')} · fountains ${n('f')} · shops ${n('s')}`);
+  console.log('  Restart the server to load it.');
 })().catch((e) => { console.error('\n✗', e.message); process.exit(1); });

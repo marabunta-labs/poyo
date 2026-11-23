@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Poyo · Revisión</title>
+<title>Poyo · Review</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   :root { color-scheme: dark; --bg:#14161a; --card:#1e2127; --line:#2f343c; --fg:#e8eaed; --mut:#9aa0a8; --ok:#3fb26b; --no:#e05252; --dbt:#e0a43a; }
@@ -69,63 +69,63 @@
 </head>
 <body>
 <header>
-  <b>🪑 Poyo · Revisión</b>
+  <b>🪑 Poyo · Review</b>
   <span id="zone" class="mut"></span>
-  <div class="bar" id="bar" title="Existe / No existe / Dudoso"></div>
+  <div class="bar" id="bar" title="Exists / Missing / Doubtful"></div>
   <span id="prog" class="mut"></span>
-  <button id="fltbtn">Filtros</button><button id="revbtn">Revisados</button>
+  <button id="fltbtn">Filters</button><button id="revbtn">Reviewed</button>
 </header>
 <main>
   <div id="stage">
     <div id="wrap"><img id="img" alt="" draggable="false"><div id="sel"></div></div>
     <iframe id="sv" allow="accelerometer; gyroscope; fullscreen"></iframe>
-    <div id="nudge" title="Mueve el punto de búsqueda 12 m si Street View te deja dentro de un edificio">
+    <div id="nudge" title="Moves the search point 12 m if Street View drops you inside a building">
       <button data-d="n" style="grid-area:1/2">↑</button><button data-d="w" style="grid-area:2/1">←</button>
       <button data-d="0" style="grid-area:2/2">⊙</button><button data-d="e" style="grid-area:2/3">→</button>
       <button data-d="s" style="grid-area:3/2">↓</button>
     </div>
-    <div id="msg">Cargando…</div>
+    <div id="msg">Loading…</div>
   </div>
   <div id="side"></div>
 </main>
 <footer>
   <div id="info"></div>
-  <button class="ok" data-v="exists">Existe<kbd>E</kbd></button>
-  <button class="no" data-v="missing">No existe<kbd>N</kbd></button>
-  <button class="dbt" data-v="doubt">Dudoso<kbd>D</kbd></button>
-  <button id="svbtn" title="Abre Street View aquí mismo">Street View<kbd>V</kbd></button>
-  <button id="cap" title="Captura lo que ves (pide permiso una vez) y lo deja listo para recortar">📸 Capturar<kbd>C</kbd></button>
-  <button id="skip">Saltar<kbd>S</kbd></button>
-  <button id="undo">Deshacer<kbd>Z</kbd></button>
+  <button class="ok" data-v="exists">Exists<kbd>E</kbd></button>
+  <button class="no" data-v="missing">Missing<kbd>N</kbd></button>
+  <button class="dbt" data-v="doubt">Doubtful<kbd>D</kbd></button>
+  <button id="svbtn" title="Opens Street View right here">Street View<kbd>V</kbd></button>
+  <button id="cap" title="Captures what you see (asks for permission once) and leaves it ready to crop">📸 Capture<kbd>C</kbd></button>
+  <button id="skip">Skip<kbd>S</kbd></button>
+  <button id="undo">Undo<kbd>Z</kbd></button>
 </footer>
 <div id="rev" class="ovl" hidden>
-  <div class="top"><b>Revisados</b><span id="revn" class="mut"></span><span class="sp"></span>
-    <button data-f="all" class="on">Todos</button><button data-f="exists">Existe</button><button data-f="missing">No existe</button><button data-f="doubt">Dudoso</button>
+  <div class="top"><b>Reviewed</b><span id="revn" class="mut"></span><span class="sp"></span>
+    <button data-f="all" class="on">All</button><button data-f="exists">Exists</button><button data-f="missing">Missing</button><button data-f="doubt">Doubtful</button>
     <span class="mut">·</span>
-    <button data-k="" class="on">Todo tipo</button><button data-k="b">🪑 Banco</button><button data-k="f">💧 Fuente</button><button data-k="s">🛒 Tienda</button><button data-k="p">🧺 Mesa</button>
-    <button id="revx">Cerrar ✕</button></div>
+    <button data-k="" class="on">Any type</button><button data-k="b">🪑 Bench</button><button data-k="f">💧 Fountain</button><button data-k="s">🛒 Shop</button><button data-k="p">🧺 Table</button>
+    <button id="revx">Close ✕</button></div>
   <div class="top">
     <select id="rcity"></select>
-    <label class="mut">Desde <input type="date" id="rfrom"></label><label class="mut">Hasta <input type="date" id="rto"></label>
-    <input type="search" id="rtext" placeholder="Nombre o coordenadas">
-    <label class="mut"><input type="checkbox" id="rphoto"> Solo con foto</label>
-    <button id="rclear">Limpiar</button></div>
+    <label class="mut">From <input type="date" id="rfrom"></label><label class="mut">To <input type="date" id="rto"></label>
+    <input type="search" id="rtext" placeholder="Name or coordinates">
+    <label class="mut"><input type="checkbox" id="rphoto"> Only with photo</label>
+    <button id="rclear">Clear</button></div>
   <div id="grid"></div>
 </div>
 <div id="flt" class="ovl" hidden>
-  <div class="top"><b>Qué revisar</b><span class="sp"></span><button id="fltgo" class="ok">Empezar a revisar</button><button id="fltx">Cancelar ✕</button></div>
+  <div class="top"><b>What to review</b><span class="sp"></span><button id="fltgo" class="ok">Start reviewing</button><button id="fltx">Cancel ✕</button></div>
   <div class="fbody">
     <div class="fside">
-      <label>Zona <select id="fzone"></select></label>
-      <div><div class="mut" style="margin-bottom:6px">Tipo</div><div id="fkinds" style="display:flex;flex-direction:column;gap:6px"></div></div>
-      <label>Separación mínima entre revisados
-        <select id="frad"><option value="0">Sin separación</option><option value="50">50 m</option><option value="100">100 m</option><option value="200">200 m</option><option value="400">400 m</option></select>
-        <span class="mut" style="font-size:12px">Oculta los del mismo tipo que estén más cerca que esto de uno ya revisado.</span>
+      <label>Zone <select id="fzone"></select></label>
+      <div><div class="mut" style="margin-bottom:6px">Type</div><div id="fkinds" style="display:flex;flex-direction:column;gap:6px"></div></div>
+      <label>Minimum spacing between reviewed
+        <select id="frad"><option value="0">No spacing</option><option value="50">50 m</option><option value="100">100 m</option><option value="200">200 m</option><option value="400">400 m</option></select>
+        <span class="mut" style="font-size:12px">Hides places of the same type that are closer than this to an already reviewed one.</span>
       </label>
-      <div><div class="mut" style="margin-bottom:6px">Área del mapa</div>
-        <div class="row"><button id="fdraw">▭ Dibujar</button><button id="fview">Usar lo visible</button><button id="fclear">Quitar</button></div></div>
+      <div><div class="mut" style="margin-bottom:6px">Map area</div>
+        <div class="row"><button id="fdraw">▭ Draw</button><button id="fview">Use visible area</button><button id="fclear">Remove</button></div></div>
       <div id="fcount" class="mut"></div>
-      <div class="mut" style="font-size:12px;line-height:1.7">● sin revisar (color por tipo) · <span style="color:var(--ok)">● existe</span> · <span style="color:var(--no)">● no existe</span> · <span style="color:var(--dbt)">● dudoso</span></div>
+      <div class="mut" style="font-size:12px;line-height:1.7">● not reviewed (color by type) · <span style="color:var(--ok)">● exists</span> · <span style="color:var(--no)">● missing</span> · <span style="color:var(--dbt)">● doubtful</span></div>
     </div>
     <div id="fmap"></div>
   </div>
@@ -143,12 +143,12 @@ const api = async (path, body) => {
 };
 const proxied = (u) => '/img?u=' + encodeURIComponent(u);
 
-const KINDS = { b: ['🪑', 'Bancos'], f: ['💧', 'Fuentes'], s: ['🛒', 'Tiendas'], p: ['🧺', 'Mesas'] };
+const KINDS = { b: ['🪑', 'Benches'], f: ['💧', 'Fountains'], s: ['🛒', 'Shops'], p: ['🧺', 'Tables'] };
 const KCOL = { b: '#8ab4f8', f: '#4dd0e1', s: '#f48fb1', p: '#d4a85a' };
 let zones = {}, filt = { zone: null, kinds: 'bfsp', box: null, radius: 100 };
 try { Object.assign(filt, JSON.parse(localStorage.getItem('poyo-filter') || '{}')); } catch {}
 const fquery = () => new URLSearchParams({ ...(filt.zone && { zone: filt.zone }), kinds: filt.kinds, radius: filt.radius, ...(filt.box && { bbox: filt.box.join(',') }) }).toString();
-const fsummary = () => [filt.zone, filt.kinds.length < 4 ? [...filt.kinds].map((k) => KINDS[k][1].toLowerCase()).join('+') : 'todo', filt.box && 'área', filt.radius && `≥${filt.radius} m`].filter(Boolean).join(' · ');
+const fsummary = () => [filt.zone, filt.kinds.length < 4 ? [...filt.kinds].map((k) => KINDS[k][1].toLowerCase()).join('+') : 'all', filt.box && 'area', filt.radius && `≥${filt.radius} m`].filter(Boolean).join(' · ');
 
 async function next() {
   const s = await api('/api/state?' + fquery() + '&skip=' + skipped.join(','));
@@ -157,18 +157,18 @@ async function next() {
   const { exists, missing, doubt } = s.counts, done = exists + missing + doubt;
   $('#bar').innerHTML = [['--ok', exists], ['--no', missing], ['--dbt', doubt]].map(([c, n]) => `<i style="background:var(${c});width:${n / s.total * 100}%"></i>`).join('');
   const rate = done ? Math.round(exists / done * 100) : null;
-  $('#prog').textContent = `${done}/${s.total} revisados` + (rate !== null ? ` · ${rate}% existen` : '') + (s.hidden ? ` · ${s.hidden} ocultos por cercanía` : '');
+  $('#prog').textContent = `${done}/${s.total} reviewed` + (rate !== null ? ` · ${rate}% exist` : '') + (s.hidden ? ` · ${s.hidden} hidden by proximity` : '');
   gkey = s.gkey;
-  if (!s.pending) { place = null; toggleSV(false); return show(s.left ? 'Solo quedan sitios saltados. Recarga la página para verlos de nuevo.' : s.hidden ? 'Nada más que revisar con esta separación. Bájala en Filtros para ver los ocultos.' : '🎉 Nada más que revisar con este filtro'); }
+  if (!s.pending) { place = null; toggleSV(false); return show(s.left ? 'Only skipped places are left. Reload the page to see them again.' : s.hidden ? 'Nothing more to review with this spacing. Lower it in Filters to see the hidden ones.' : '🎉 Nothing more to review with this filter'); }
   load(s.pending);
 }
 
-const VERDICT = { exists: '✔ Existe', missing: '✖ No existe', doubt: '? Dudoso' };
+const VERDICT = { exists: '✔ Exists', missing: '✖ Missing', doubt: '? Doubtful' };
 async function load(p) {
   place = p; images = []; cur = null; off = { n: 0, e: 0 }; clearSel(); side.innerHTML = ''; img.removeAttribute('src');
   const gm = `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=${p.lat},${p.lng}`;
-  $('#info').innerHTML = `<b>${p.type}</b>${p.name ? ' · ' + esc(p.name) : ''}${p.review ? ` · <b>Actual: ${VERDICT[p.review.verdict]}</b>` : ''}<br><span class="mut">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</span> · <a target="_blank" rel="noopener" href="${gm}">Street View ↗</a> · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=19/${p.lat}/${p.lng}">OSM ↗</a>`;
-  toggleSV(true); // Street View por defecto; las fotos de Mapillary quedan como miniaturas de apoyo
+  $('#info').innerHTML = `<b>${p.type}</b>${p.name ? ' · ' + esc(p.name) : ''}${p.review ? ` · <b>Current: ${VERDICT[p.review.verdict]}</b>` : ''}<br><span class="mut">${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}</span> · <a target="_blank" rel="noopener" href="${gm}">Street View ↗</a> · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lng}#map=19/${p.lat}/${p.lng}">OSM ↗</a>`;
+  toggleSV(true); // Street View by default; Mapillary photos stay as supporting thumbnails
   const r = await api(`/api/images?lat=${p.lat}&lng=${p.lng}`);
   if (place !== p) return;
   images = r.images;
@@ -189,7 +189,7 @@ function pick(i) {
   [...side.children].forEach((c, j) => c.classList.toggle('on', j === i));
 }
 
-// ---- Street View incrustado + captura de pantalla ----
+// ---- Embedded Street View + screen capture ----
 const stage = $('#stage'), sv = $('#sv');
 const svOpen = () => stage.classList.contains('sv');
 function toggleSV(on = !svOpen()) {
@@ -197,9 +197,9 @@ function toggleSV(on = !svOpen()) {
   stage.classList.toggle('sv', on);
   const lat = place && place.lat + off.n / 111320, lng = place && place.lng + off.e / (111320 * Math.cos(place.lat * Math.PI / 180));
   const key = on && `${place.id}|${off.n}|${off.e}`;
-  if (on && sv.dataset.id !== key) { // arrastra para girar, flechas del visor para moverte
+  if (on && sv.dataset.id !== key) { // drag to rotate, viewer arrows to move
     sv.dataset.id = key;
-    sv.src = gkey // Maps Embed API (gratis, pide clave) o visor sin clave
+    sv.src = gkey // Maps Embed API (free, needs a key) or keyless viewer
       ? `https://www.google.com/maps/embed/v1/streetview?key=${gkey}&location=${lat},${lng}&fov=90`
       : `https://maps.google.com/maps?layer=c&cbll=${lat},${lng}&cbp=11,0,0,0,0&output=svembed`;
   }
@@ -212,12 +212,12 @@ async function capture() {
     if (!live()) stream = await navigator.mediaDevices.getDisplayMedia({ video: true, preferCurrentTab: true, selfBrowserSurface: 'include' });
     const track = stream.getVideoTracks()[0];
     const v = document.createElement('video'); v.srcObject = stream; v.muted = true; await v.play();
-    await new Promise((r) => setTimeout(r, 200)); // un fotograma ya servido
+    await new Promise((r) => setTimeout(r, 200)); // a frame already served
     let sx = 0, sy = 0, sw = v.videoWidth, sh = v.videoHeight;
-    if (svOpen() && track.getSettings().displaySurface === 'browser') { // pestaña entera → recorta al visor
+    if (svOpen() && track.getSettings().displaySurface === 'browser') { // whole tab → crop to the viewer
       const k = v.videoWidth / innerWidth, r = sv.getBoundingClientRect();
       [sx, sy, sw, sh] = [r.left * k, r.top * k, r.width * k, r.height * k];
-    } // si compartes otra ventana, se usa entera y recortas a mano
+    } // if you share another window, it is used whole and you crop by hand
     const c = document.createElement('canvas'); c.width = Math.round(sw); c.height = Math.round(sh);
     c.getContext('2d').drawImage(v, sx, sy, sw, sh, 0, 0, c.width, c.height);
     v.srcObject = null;
@@ -225,10 +225,10 @@ async function capture() {
     cur = { source: 'streetview-capture', id: `${place.lat},${place.lng}` };
     [...side.children].forEach((t) => t.classList.remove('on'));
     showImage(URL.createObjectURL(blob));
-  } catch (e) { if (e.name !== 'NotAllowedError') alert('No se pudo capturar: ' + e.message); }
+  } catch (e) { if (e.name !== 'NotAllowedError') alert('Could not capture: ' + e.message); }
 }
 $('#svbtn').onclick = () => toggleSV();
-document.querySelectorAll('#nudge [data-d]').forEach((b) => b.onclick = () => { // desplaza el punto 12 m (N/S/E/O) y recarga el visor
+document.querySelectorAll('#nudge [data-d]').forEach((b) => b.onclick = () => { // shifts the point 12 m (N/S/E/W) and reloads the viewer
   const d = b.dataset.d;
   if (d === '0') off = { n: 0, e: 0 }; else { off.n += { n: 12, s: -12 }[d] || 0; off.e += { e: 12, w: -12 }[d] || 0; }
   toggleSV(true);
@@ -236,7 +236,7 @@ document.querySelectorAll('#nudge [data-d]').forEach((b) => b.onclick = () => { 
 $('#cap').onclick = capture;
 addEventListener('beforeunload', () => stream?.getTracks().forEach((t) => t.stop()));
 
-// ---- recorte con el ratón (coordenadas relativas a la imagen mostrada) ----
+// ---- mouse crop (coordinates relative to the displayed image) ----
 function clearSel() { crop = null; sel.style.display = 'none'; }
 let drag = null;
 img.addEventListener('pointerdown', (e) => {
@@ -263,9 +263,9 @@ async function decide(verdict) {
   if (!place || busy) return; busy = true;
   try {
     const body = { id: place.id, verdict };
-    if (crop && cur && verdict !== 'missing') { // la foto solo se guarda si el sitio existe (o es dudoso)
+    if (crop && cur && verdict !== 'missing') { // the photo is only saved if the place exists (or is doubtful)
       const r = await fetch('/api/crop?id=' + encodeURIComponent(place.id), { method: 'POST', body: await cropBlob() });
-      if (!r.ok) throw new Error('No se pudo guardar el recorte');
+      if (!r.ok) throw new Error('Could not save the crop');
       Object.assign(body, { crop: (await r.json()).crop, source: cur.source, sourceId: cur.id });
     }
     await api('/api/verdict', body);
@@ -279,20 +279,20 @@ $('#undo').onclick = async () => {
   await api('/api/undo', { id: last }); const p = await api('/api/place?id=' + encodeURIComponent(last));
   last = null; await next(); load(p);
 };
-// ---- pantalla de revisados: ver y corregir ----
+// ---- reviewed screen: view and correct ----
 let reviewed = [], revFilter = 'all', revKind = '';
-const cityOf = (r) => Object.keys(zones).find((z) => z !== 'todas' && r.lat >= zones[z][0] && r.lat <= zones[z][2] && r.lng >= zones[z][1] && r.lng <= zones[z][3]) || 'otra';
+const cityOf = (r) => Object.keys(zones).find((z) => z !== 'todas' && r.lat >= zones[z][0] && r.lat <= zones[z][2] && r.lng >= zones[z][1] && r.lng <= zones[z][3]) || 'other';
 function renderRev() {
   const city = $('#rcity').value, text = $('#rtext').value.trim().toLowerCase();
   const from = $('#rfrom').value ? new Date($('#rfrom').value).getTime() : 0;
-  const to = $('#rto').value ? new Date($('#rto').value).getTime() + 864e5 : Infinity; // «hasta» incluye ese día
+  const to = $('#rto').value ? new Date($('#rto').value).getTime() + 864e5 : Infinity; // "to" includes that day
   const list = reviewed.filter((r) => (revFilter === 'all' || r.verdict === revFilter) && (!revKind || r.kind === revKind)
     && (!city || cityOf(r) === city) && r.at >= from && r.at < to && (!$('#rphoto').checked || r.crop)
     && (!text || `${r.name || ''} ${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`.toLowerCase().includes(text)));
   $('#revn').textContent = `${list.length} de ${reviewed.length}`;
   $('#grid').replaceChildren(...list.map((r) => {
     const c = document.createElement('div'); c.className = 'card';
-    c.innerHTML = `<div class="ph">${r.crop ? `<img loading="lazy" src="/crops/${r.crop}?t=${r.at}">` : 'sin foto'}</div><div class="t"><b class="${r.verdict}">${VERDICT[r.verdict]}</b> · ${r.type}${r.name ? ' · ' + esc(r.name) : ''}<br><span class="mut">${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}</span></div>`;
+    c.innerHTML = `<div class="ph">${r.crop ? `<img loading="lazy" src="/crops/${r.crop}?t=${r.at}">` : 'no photo'}</div><div class="t"><b class="${r.verdict}">${VERDICT[r.verdict]}</b> · ${r.type}${r.name ? ' · ' + esc(r.name) : ''}<br><span class="mut">${r.lat.toFixed(4)}, ${r.lng.toFixed(4)}</span></div>`;
     c.onclick = async () => { $('#rev').hidden = true; last = null; load(await api('/api/place?id=' + encodeURIComponent(r.id))); };
     return c;
   }));
@@ -302,7 +302,7 @@ function renderRev() {
 $('#revbtn').onclick = async () => {
   $('#rev').hidden = false; reviewed = await api('/api/reviewed');
   const sel = $('#rcity').value;
-  $('#rcity').innerHTML = '<option value="">Toda ciudad</option>' + [...Object.keys(zones).filter((z) => z !== 'todas'), 'otra'].map((z) => `<option>${z}</option>`).join('');
+  $('#rcity').innerHTML = '<option value="">Any city</option>' + [...Object.keys(zones).filter((z) => z !== 'todas'), 'other'].map((z) => `<option>${z}</option>`).join('');
   $('#rcity').value = sel; renderRev();
 };
 ['rcity', 'rfrom', 'rto', 'rphoto'].forEach((id) => $('#' + id).onchange = renderRev);
@@ -312,9 +312,9 @@ $('#revx').onclick = () => { $('#rev').hidden = true; };
 document.querySelectorAll('#rev [data-f]').forEach((b) => b.onclick = () => { revFilter = b.dataset.f; renderRev(); });
 document.querySelectorAll('#rev [data-k]').forEach((b) => b.onclick = () => { revKind = b.dataset.k; renderRev(); });
 
-// ---- filtros: qué revisar (zona, tipo, separación, área dibujada) ----
+// ---- filters: what to review (zone, type, spacing, drawn area) ----
 let fdraft, fmap, flayer, frect, fpts = [], fdrawing = false, fstart = null;
-const setBox = (bounds) => { // bounds: [s, w, n, e] o null
+const setBox = (bounds) => { // bounds: [s, w, n, e] or null
   frect?.remove(); frect = null; fdraft.box = bounds;
   if (bounds && fmap) frect = L.rectangle([[bounds[0], bounds[1]], [bounds[2], bounds[3]]], { color: '#fff', weight: 2, fill: false, interactive: false }).addTo(fmap);
 };
@@ -327,7 +327,7 @@ function renderPts() {
     if (!st) { open++; if (inside) inArea++; }
     L.circleMarker([lat, lng], { radius: st ? 5 : 4, weight: st ? 1.5 : 0.5, color: st ? '#fff' : '#000', fillColor: ['', '#3fb26b', '#e05252', '#e0a43a'][st] || KCOL[k], fillOpacity: inside ? 0.9 : 0.25, interactive: false }).addTo(flayer);
   }
-  $('#fcount').textContent = `${inArea} sin revisar en el filtro` + (fdraft.box ? ` (${open} en toda la zona)` : '') + '. Con la separación elegida habrá menos que revisar.';
+  $('#fcount').textContent = `${inArea} not reviewed in the filter` + (fdraft.box ? ` (${open} in the whole zone)` : '') + '. With the chosen spacing there will be fewer to review.';
 }
 async function loadPoints() {
   fpts = await api('/api/points?zone=' + fdraft.zone);
@@ -340,7 +340,7 @@ async function openFilter() {
   $('#fzone').innerHTML = Object.keys(zones).map((z) => `<option>${z}</option>`).join(''); $('#fzone').value = fdraft.zone;
   $('#fkinds').innerHTML = Object.entries(KINDS).map(([k, [ic, n]]) => `<label class="chk"><input type="checkbox" value="${k}" ${fdraft.kinds.includes(k) ? 'checked' : ''}> ${ic} ${n}</label>`).join('');
   $('#frad').value = String(fdraft.radius);
-  if (typeof L === 'undefined') return ($('#fmap').textContent = 'No se pudo cargar el mapa (Leaflet): comprueba la conexión.');
+  if (typeof L === 'undefined') return ($('#fmap').textContent = 'Could not load the map (Leaflet): check your connection.');
   if (!fmap) {
     fmap = L.map('fmap', { preferCanvas: true });
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(fmap);
@@ -365,7 +365,7 @@ $('#fzone').onchange = (e) => { fdraft.zone = e.target.value; setBox(null); load
 $('#frad').onchange = (e) => { fdraft.radius = Number(e.target.value); };
 $('#fkinds').onchange = (e) => {
   const on = [...document.querySelectorAll('#fkinds input:checked')].map((i) => i.value).join('');
-  if (!on) e.target.checked = true; else fdraft.kinds = on; // siempre al menos un tipo
+  if (!on) e.target.checked = true; else fdraft.kinds = on; // always at least one type
   renderPts();
 };
 $('#fdraw').onclick = () => { if (!fmap) return; fdrawing = true; fmap.dragging.disable(); fmap.getContainer().style.cursor = 'crosshair'; };

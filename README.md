@@ -1,68 +1,70 @@
 # 🪑 Poyo
 
-Mapa de bancos y sitios para sentarse, con notas, reseñas, fotos y amigos.
+A map of benches and places to sit, with notes, reviews, photos and friends.
 
-**En producción: https://poyo-megc.onrender.com/**
+**Live at: https://poyo-megc.onrender.com/**
 
 ```
 npm start   # http://localhost:3000
 ```
 
-Node ≥ 18 (única dependencia: `pg`). Bancos, fuentes y tiendas de OpenStreetMap como punto de partida (caché en `DATA_DIR`) + sitios, reseñas y fotos de la comunidad (Supabase). Buscador de lugares con Nominatim.
+Node ≥ 18 (only dependency: `pg`). OpenStreetMap benches, fountains and shops as a starting point (cached in `DATA_DIR`) + places, reviews and photos from the community (Supabase). Place search powered by Nominatim.
 
-## Datos de OpenStreetMap (importante)
-El Overpass público se satura (error «No se pudo cargar OpenStreetMap»). Por eso Poyo sirve los sitios desde un volcado **local**:
+## OpenStreetMap data (important)
+The public Overpass instance gets overloaded (error «No se pudo cargar OpenStreetMap», i.e. "Could not load OpenStreetMap"). That is why Poyo serves places from a **local** dump:
 ```
-node scripts/import-osm.js                         # España entera (descarga ~1,5 GB, se borra al acabar; ~10 min)
-node scripts/import-osm.js <url|fichero.pbf> --name francia   # otra región (https://download.geofabrik.de)
+node scripts/import-osm.js                         # all of Spain (~1.5 GB download, deleted when done; ~10 min)
+node scripts/import-osm.js <url|fichero.pbf> --name francia   # another region (https://download.geofabrik.de)
 ```
-Genera `DATA_DIR/osm/<nombre>.json`; reinicia el servidor para cargarlo. Repítelo de vez en cuando (p. ej. cada mes) para refrescar.
-Se hace solo: el workflow `refresh-osm.yml` lo ejecuta el día 1 de cada mes (o a mano con `gh workflow run refresh-osm.yml`), compara con el volcado anterior y, si cambió, sube `data/osm/spain.json.gz` a `main` (Render redespliega). El resumen de sitios nuevos y quitados queda en la ejecución y en el commit.
-En Docker: `docker exec <contenedor> node scripts/import-osm.js`. Las zonas sin volcado usan Overpass como respaldo (con caché en disco).
+It generates `DATA_DIR/osm/<name>.json`; restart the server to load it. Run it again from time to time (e.g. monthly) to refresh.
+This happens automatically: the `refresh-osm.yml` workflow runs it on the 1st of every month (or manually with `gh workflow run refresh-osm.yml`), compares the result with the previous dump and, if it changed, pushes `data/osm/spain.json.gz` to `main` (Render redeploys). The summary of added and removed places is shown in the run and in the commit.
+With Docker: `docker exec <container> node scripts/import-osm.js`. Areas without a dump fall back to Overpass (with disk caching).
 
-## Rutas con paradas
-Botón **🚶 Ruta** (o «Ruta hasta aquí» en la ficha de un sitio): eliges origen y destino, si quieres parar en **bancos** (y mesas de pícnic) o en **fuentes**, y el tramo máximo entre paradas **de cada tipo** (100-600 m: p. ej. bancos cada 100 m y fuentes cada 200 m). Poyo pide la ruta a pie al servicio de OSM (FOSSGIS, gratis y sin clave) y, mientras algún tramo supere ese máximo, la rehace pasando por el banco/fuente más lejano que alcance sin desviarse más de 150 m (`routes.js`). Marca en rojo los tramos que no se pueden arreglar con los sitios conocidos (volcado de OSM + los de la comunidad). Máx. 15 km en línea recta. Pruebas: `node --test test/route.test.js`.
+## Routes with stops
+**🚶 Ruta** (Route) button (or «Ruta hasta aquí», "Route to here", on a place's card): you pick the origin and destination, whether you want to stop at **benches** (and picnic tables) or **fountains**, and the maximum distance between stops **of each type** (100-600 m: e.g. benches every 100 m and fountains every 200 m). Poyo requests the walking route from the OSM service (FOSSGIS, free and keyless) and, while any leg exceeds that maximum, redoes it through the farthest bench/fountain it can reach without detouring more than 150 m (`routes.js`). Legs that can't be fixed with the known places (OSM dump + community places) are marked in red. Max. 15 km as the crow flies. Tests: `node --test test/route.test.js`.
 
-## Modo juego (bases)
-Botón flotante **🏴 ¡Prueba el modo juego!** (instrucciones dentro). El modo juego viene **apagado**: hay que activarlo en su panel (se recuerda en el navegador); sin él no se ven los aros de colores de las bases ni la ficha de juego. Con él hay un filtro por grupo en el mapa. Grupos de 2 a 5 personas con código de invitación, check-in en bancos a menos de 40 m, puntos de los últimos 14 días, aro del color del grupo en el mapa, rankings (España o zona), insignias, bancos nuevos reclamados con foto y revisión de sitios («sin verificar», «ya no existe»). Diseño y reglas en [docs/juego-bases.md](docs/juego-bases.md). Los datos de ejemplo (cuentas, reseñas, grupos y check-ins) los genera `scripts/seed-demo.js` y se quitan con `--remove`.
+## Game mode (bases)
+Floating button **🏴 ¡Prueba el modo juego!** ("Try game mode!", instructions inside). Game mode ships **turned off**: you have to enable it in its panel (it is remembered in the browser); without it you won't see the colored base rings or the game card. With it on, the map gets a per-group filter. Groups of 2 to 5 people with an invite code, check-ins at benches within 40 m, points from the last 14 days, a ring in the group's color on the map, rankings (Spain or local area), badges, new benches claimed with a photo, and place review («sin verificar», "unverified"; «ya no existe», "no longer exists"). Design and rules in [docs/juego-bases.md](docs/juego-bases.md). The demo data (accounts, reviews, groups and check-ins) is generated by `scripts/seed-demo.js` and removed with `--remove`.
 
-## Idiomas
-Español e inglés (selector en la cabecera; por defecto, el del navegador). Las claves son los textos en español y el diccionario inglés está en `public/i18n.js`; para añadir un idioma, una entrada en `LANGS` y su diccionario en `DICT`. Lo que escribe la gente (reseñas, bios) no se traduce.
+## Languages
+Spanish and English (selector in the header; defaults to the browser's language). The keys are the Spanish texts and the English dictionary lives in `public/i18n.js`; to add a language, add an entry to `LANGS` and its dictionary to `DICT`. User-written content (reviews, bios) is not translated.
 
-## Mapa
-Capas (menú 🗺️): **Claro** y **Color** (vectoriales de [OpenFreeMap](https://openfreemap.org), gratis y sin clave, con los comercios/iconos del mapa quitados para que destaquen los sitios de Poyo), Estándar de OSM, Satélite (Esri) y Relieve (OpenTopoMap). Sin WebGL se usa el Estándar. Los sitios pueden verse como pines o como emojis. Se recuerda la elección en el navegador.
-Evita CARTO: desde 2025 exige clave y pone una marca de agua.
+## Map
+Layers (🗺️ menu): **Claro** (Light) and **Color** (vector tiles from [OpenFreeMap](https://openfreemap.org), free and keyless, with the map's shops/icons removed so Poyo's places stand out), OSM Standard, Satellite (Esri) and Terrain (OpenTopoMap). Without WebGL, Standard is used. Places can be shown as pins or as emojis. Your choice is remembered in the browser.
+Avoid CARTO: since 2025 it requires a key and adds a watermark.
 
-## Datos y cuentas (Supabase)
-Poyo no guarda nada en disco: los datos viven en el esquema `poyo` del proyecto de Supabase compartido por las apps de Marabunta Labs (repo privado `marabunta-db`).
-El esquema completo está en [`supabase/schema.sql`](supabase/schema.sql): para montar Poyo con tu propio proyecto de Supabase, ejecútalo en el SQL Editor, pon la contraseña de `poyo_app` (`alter role poyo_app with password '…'`) y úsala en `DATABASE_URL`.- **Cuentas:** Supabase Auth (email + contraseña, o Google). Es la **cuenta común de Marabunta Labs**: quien ya la tenga en otra app entra con la misma. Poyo solo guarda un perfil (`@usuario`, bio, avatar).
-- **Datos:** `poyo.profiles / places / reviews / friendships / reports`. El servidor entra con un rol (`poyo_app`) que solo ve ese esquema.
-- **Fotos:** el navegador las reduce (≤1080 px, ~100 KB) y las sube a Supabase Storage (`poyo-photos`, carpeta `<uid>/`). Borrarlas de Storage lo hace `scripts/purge-photos.js` (el servidor no tiene permiso).
-- Los volcados de OSM (`DATA_DIR/osm/`) y la caché de Overpass siguen en disco.
+## Data and accounts (Supabase)
+Poyo stores nothing on disk: the data lives in the `poyo` schema of the Supabase project shared by the Marabunta Labs apps (private repo `marabunta-db`).
+The full schema is in [`supabase/schema.sql`](supabase/schema.sql): to set up Poyo with your own Supabase project, run it in the SQL Editor, set the password for `poyo_app` (`alter role poyo_app with password '…'`) and use it in `DATABASE_URL`.
 
-## Variables de entorno
-| Variable | Para qué |
+- **Accounts:** Supabase Auth (email + password, or Google). It is the **shared Marabunta Labs account**: anyone who already has one from another app signs in with the same one. Poyo only stores a profile (`@username`, bio, avatar).
+- **Data:** `poyo.profiles / places / reviews / friendships / reports`. The server connects with a role (`poyo_app`) that can only see that schema.
+- **Photos:** the browser downsizes them (≤1080 px, ~100 KB) and uploads them to Supabase Storage (`poyo-photos`, folder `<uid>/`). Deleting them from Storage is done by `scripts/purge-photos.js` (the server has no permission).
+- The OSM dumps (`DATA_DIR/osm/`) and the Overpass cache still live on disk.
+
+## Environment variables
+| Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | Conexión a Postgres como `poyo_app` (pooler de Supabase, puerto 6543) |
+| `DATABASE_URL` | Postgres connection as `poyo_app` (Supabase pooler, port 6543) |
 | `SUPABASE_URL` | `https://<ref>.supabase.co` |
-| `SUPABASE_ANON_KEY` | Clave pública (anon) del proyecto. Es pública por diseño; **no** pongas aquí la `service_role` |
-| `PORT` | Puerto (def. 3000) |
-| `DATA_DIR` | Dónde están `osm/` y las cachés (def. `./data`) |
-| `ADMINS` | Usernames moderadores, separados por comas (ej. `pablo,ana`). Ven la pestaña **Mod**, pueden borrar cualquier reseña/sitio y expulsar usuarios de Poyo |
-| `TRUST_PROXY=1` | Usa `X-Forwarded-For` para el límite de peticiones (detrás de un proxy) |
+| `SUPABASE_ANON_KEY` | The project's public (anon) key. It is public by design; do **not** put the `service_role` key here |
+| `PORT` | Port (default 3000) |
+| `DATA_DIR` | Where `osm/` and the caches are (default `./data`) |
+| `ADMINS` | Moderator usernames, comma-separated (e.g. `pablo,ana`). They see the **Mod** tab, can delete any review/place and ban users from Poyo |
+| `TRUST_PROXY=1` | Use `X-Forwarded-For` for rate limiting (behind a proxy) |
 
-`npm install && npm start`. Pruebas: `DATABASE_URL=… ADMIN_DATABASE_URL=… node --test test/api.test.js` (necesita un Postgres con Supabase, p. ej. la imagen `supabase/postgres`, con `supabase/schema.sql` aplicado y un `poyo_app` con contraseña) y `node --test test/i18n.test.js`.
+`npm install && npm start`. Tests: `DATABASE_URL=… ADMIN_DATABASE_URL=… node --test test/api.test.js` (needs a Postgres with Supabase, e.g. the `supabase/postgres` image, with `supabase/schema.sql` applied and a `poyo_app` with a password) and `node --test test/i18n.test.js`.
 
-## Desplegar (Render)
-Poyo está en Render (plan gratuito, Frankfurt): https://poyo-megc.onrender.com/. Se define en `render.yaml` (Blueprint: *New → Blueprint* y elige este repo); solo hay que pegar los secretos `DATABASE_URL`, `SUPABASE_ANON_KEY` y `ADMINS`. Render comprueba `/api/config` y redespliega con cada push.
-En el plan gratuito el servicio se duerme tras ~15 min sin visitas: la primera carga después puede tardar ~1 min.
+## Deploying (Render)
+Poyo runs on Render (free plan, Frankfurt): https://poyo-megc.onrender.com/. It is defined in `render.yaml` (Blueprint: *New → Blueprint* and pick this repo); you only need to paste the secrets `DATABASE_URL`, `SUPABASE_ANON_KEY` and `ADMINS`. Render checks `/api/config` and redeploys on every push.
+On the free plan the service sleeps after ~15 min without visits: the first load afterwards can take ~1 min.
 
-## Desplegar (Docker)
+## Deploying (Docker)
 ```
 docker build -t poyo .
-docker run -p 3000:3000 -v poyo-osm:/data -e DATABASE_URL=… -e SUPABASE_URL=… -e SUPABASE_ANON_KEY=… -e ADMINS=tuusuario poyo
+docker run -p 3000:3000 -v poyo-osm:/data -e DATABASE_URL=… -e SUPABASE_URL=… -e SUPABASE_ANON_KEY=… -e ADMINS=yourusername poyo
 ```
-Solo el volcado de OSM necesita volumen (`/data`); sin él se regenera con `scripts/import-osm.js`. Ya no hay límite de una sola instancia.
+Only the OSM dump needs a volume (`/data`); without it, it is regenerated with `scripts/import-osm.js`. There is no longer a single-instance limit.
 
-## Cuentas
-Las gestiona Supabase Auth: confirmación por email, recuperación de contraseña por email y Google. En Poyo la primera vez se elige un `@usuario`. «Borrar mis datos de Poyo» elimina solo lo de Poyo; la cuenta de Marabunta Labs y las otras apps no se tocan.
+## Accounts
+Managed by Supabase Auth: email confirmation, password recovery by email, and Google. In Poyo you pick a `@username` the first time. «Borrar mis datos de Poyo» ("Delete my Poyo data") removes only Poyo's data; the Marabunta Labs account and the other apps are untouched.

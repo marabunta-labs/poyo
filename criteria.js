@@ -1,4 +1,4 @@
-// Criterios de la reseña según el tipo de sitio (opcionales, 1-5). Las etiquetas están en el cliente (public/app.js).
+// Review criteria by place type (optional, 1-5). The labels live in the client (public/app.js).
 const CRITERIA = {
   bench: ['views', 'comfort', 'access', 'shade', 'calm'], picnic: ['comfort', 'space', 'clean', 'shade'],
   wall: ['comfort', 'views'], other: ['comfort', 'views'], fountain: ['flow', 'clean', 'pets'], shop: ['hours', 'price', 'catalog', 'service'],

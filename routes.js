@@ -1,5 +1,5 @@
-// Rutas a pie con paradas: una ruta normal + puntos intermedios (bancos o fuentes) hasta que ningún tramo
-// entre paradas supere `limit` metros. Sin red ni base de datos: `route(puntos)` y `sites` se inyectan (ver server.js y test/route.test.js).
+// Walking routes with stops: a normal route + intermediate points (benches or fountains) until no leg
+// between stops exceeds `limit` meters. No network or database: `route(points)` and `sites` are injected (see server.js and test/route.test.js).
 const R = 6371000;
 const rad = (d) => (d * Math.PI) / 180;
 
@@ -8,10 +8,10 @@ function meters([la1, ln1], [la2, ln2]) {
 }
 const cumulative = (path) => path.reduce((c, p, i) => (c.push(i ? c[i - 1] + meters(path[i - 1], p) : 0), c), []);
 
-// Punto más cercano de la ruta a `p`: a cuántos metros queda (off) y en qué metro de la ruta (pos).
+// Closest point on the route to `p`: how many meters away it is (off) and at which meter of the route (pos).
 function nearest(path, cum, p) {
   const k = Math.cos(rad(p[0]));
-  const xy = (q) => [rad(q[1] - p[1]) * k * R, rad(q[0] - p[0]) * R]; // metros, con p en el origen
+  const xy = (q) => [rad(q[1] - p[1]) * k * R, rad(q[0] - p[0]) * R]; // meters, with p at the origin
   let best = { off: Infinity, pos: 0 };
   for (let i = 1; i < path.length; i++) {
     const [ax, ay] = xy(path[i - 1]), [bx, by] = xy(path[i]);
@@ -24,13 +24,13 @@ function nearest(path, cum, p) {
 }
 
 // from/to: [lat, lng]. route: async (puntos) => { coords: [[lat, lng]…], distance, duration }.
-// constraints: [{ id, sites: [{ id, lat, lng, name?, type? }], limit }] — cada tipo de parada (bancos, fuentes…) tiene su propio tramo máximo.
-// (Atajo para uno solo: { limit, sites }.) reach: hasta dónde (m) una parada cuenta como «en la ruta»; detour: desvío máximo para llegar a una.
+// constraints: [{ id, sites: [{ id, lat, lng, name?, type? }], limit }] — each stop type (benches, fountains…) has its own maximum leg.
+// (Shortcut for a single one: { limit, sites }.) reach: how far (m) a stop counts as "on the route"; detour: maximum detour to reach one.
 async function planRoute({ from, to, limit, sites, constraints, route, reach = 30, detour = 150, maxIter = 6 }) {
   const cons = constraints || [{ id: 'rest', sites, limit }];
-  const stops = []; // paradas que obligamos a visitar, además de las que ya pillan de paso
+  const stops = []; // stops we force the route to visit, in addition to those already passed on the way
   const failed = new Set();
-  const tries = []; // cada ruta probada; al final nos quedamos con la que menos se pasa de los límites (los desvíos inútiles se descartan)
+  const tries = []; // every route tried; in the end we keep the one that exceeds the limits the least (useless detours are discarded)
   let r, per;
   for (let iter = 0; ; iter++) {
     r = await route([from, ...stops.map((s) => [s.lat, s.lng]), to]);
@@ -42,12 +42,12 @@ async function planRoute({ from, to, limit, sites, constraints, route, reach = 3
       return { ...c, near, rest, gaps: marks.slice(1).map((m, i) => ({ kind: c.id, from: marks[i], to: m, meters: Math.round(m.pos - marks[i].pos) })) };
     });
     tries.push({ r, per, over: per.reduce((sum, c) => sum + c.gaps.reduce((s, g) => s + Math.max(0, g.meters - c.limit), 0), 0) });
-    // por cada tramo largo, la parada más lejana que alcanzamos dentro del límite sin desviarnos demasiado; todas con una sola consulta
+    // for each long leg, the farthest stop we can reach within the limit without detouring too much; all in a single query
     const added = new Map();
     for (const c of per) {
       for (const bad of c.gaps.filter((g) => g.meters > c.limit && !failed.has(c.id + g.from.id + '>' + g.to.id))) {
         const free = c.near.filter((s) => s.off <= detour && s.off > reach && s.pos > bad.from.pos + 20 && s.pos < bad.to.pos - 20 && !stops.some((x) => x.id === s.id));
-        // la parada más lejana que alcanzamos dentro del límite; si no hay ninguna «a tiempo», la más cercana al centro del hueco (lo parte en dos aunque no baste)
+        // the farthest stop we can reach within the limit; if none is "in time", the one closest to the middle of the gap (splits it in two even if that is not enough)
         const pick = free.filter((s) => s.pos <= bad.from.pos + c.limit).sort((x, y) => y.pos - x.pos || x.off - y.off)[0]
           || free.sort((x, y) => Math.abs(x.pos - (bad.from.pos + bad.to.pos) / 2) - Math.abs(y.pos - (bad.from.pos + bad.to.pos) / 2) || x.off - y.off)[0];
         if (pick) added.set(pick.id, pick); else failed.add(c.id + bad.from.id + '>' + bad.to.id);
@@ -55,10 +55,10 @@ async function planRoute({ from, to, limit, sites, constraints, route, reach = 3
     }
     if (!added.size || iter >= maxIter) break;
     stops.push(...added.values());
-    for (const s of stops) s.pos = nearest(r.coords, cum, [s.lat, s.lng]).pos; // posición en la ruta actual: el orden de las paradas debe seguirla
+    for (const s of stops) s.pos = nearest(r.coords, cum, [s.lat, s.lng]).pos; // position on the current route: the order of the stops must follow it
     stops.sort((x, y) => x.pos - y.pos);
   }
-  // coste de cada ruta probada: metros que se pasa de los límites + medio metro por cada metro de desvío (un rodeo largo no compensa una mejora pequeña)
+  // cost of each route tried: meters over the limits + half a meter per meter of detour (a long detour is not worth a small improvement)
   const base = tries[0].r.distance, cost = (t) => t.over + 0.5 * Math.max(0, t.r.distance - base);
   ({ r, per } = tries.reduce((best, t) => (cost(t) < cost(best) ? t : best)));
   const total = Math.round(cumulative(r.coords).at(-1));

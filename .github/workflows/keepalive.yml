@@ -1,4 +1,4 @@
-# Render (plan gratuito) duerme el servicio tras ~15 min sin visitas y tarda ~40 s en despertar. Este ping cada 10 min lo evita.
+# Render (free plan) puts the service to sleep after ~15 min without visits and takes ~40 s to wake up. This ping every 10 min prevents that.
 name: poyo-keepalive
 on:
   schedule: [{ cron: '*/10 * * * *' }]

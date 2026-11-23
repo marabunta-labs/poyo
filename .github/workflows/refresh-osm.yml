@@ -1,8 +1,8 @@
-# Cada mes baja España de Geofabrik, regenera data/osm/spain.json.gz y, si cambió, lo sube a main (Render redespliega).
-# El resumen de sitios nuevos y quitados queda en el resumen de la ejecución y en el mensaje del commit.
+# Every month, downloads Spain from Geofabrik, regenerates data/osm/spain.json.gz and, if it changed, pushes it to main (Render redeploys).
+# The summary of added and removed places is kept in the run summary and in the commit message.
 name: poyo-refresh-osm
 on:
-  schedule: [{ cron: '0 5 1 * *' }]   # día 1 de cada mes, 05:00 UTC
+  schedule: [{ cron: '0 5 1 * *' }]   # 1st of every month, 05:00 UTC
   workflow_dispatch:
 permissions:
   contents: write
@@ -14,19 +14,19 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - name: Importar España (descarga ~1,5 GB, unos 10 min)
+      - name: Import Spain (~1.5 GB download, about 10 min)
         run: DATA_DIR="$RUNNER_TEMP/data" node scripts/import-osm.js
-      - name: Resumen y volcado comprimido
+      - name: Summary and compressed dump
         run: |
           node scripts/osm-diff.js data/osm/spain.json.gz "$RUNNER_TEMP/data/osm/spain.json" > "$RUNNER_TEMP/resumen.md"
           cat "$RUNNER_TEMP/resumen.md" >> "$GITHUB_STEP_SUMMARY"
           gzip -9 -c "$RUNNER_TEMP/data/osm/spain.json" > data/osm/spain.json.gz
-      - name: Subir a main si cambió
+      - name: Push to main if changed
         run: |
           git config user.name poyo-bot
           git config user.email poyo-bot@users.noreply.github.com
           git add data/osm/spain.json.gz
-          git diff --cached --quiet && { echo 'Sin cambios'; exit 0; }
-          git commit -m 'Actualiza el volcado de OpenStreetMap' -m "$(cat "$RUNNER_TEMP/resumen.md")"
+          git diff --cached --quiet && { echo 'No changes'; exit 0; }
+          git commit -m 'Update the OpenStreetMap dump' -m "$(cat "$RUNNER_TEMP/resumen.md")"
           git pull --rebase origin main
           git push origin HEAD:main

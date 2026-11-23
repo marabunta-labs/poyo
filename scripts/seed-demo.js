@@ -1,8 +1,8 @@
-// Genera SQL con datos de ejemplo: cuentas demo (is_seed = true, sin acceso: baneadas y sin contraseña) y reseñas en unos
-// cientos de sitios repartidos por toda España. El resto de sitios del volcado de OSM sigue existiendo, sin reseñas.
-//   node scripts/seed-demo.js <carpeta-de-salida>        → 01-users, 02-profiles, 03-places, 04-reviews (datos), 05-groups, 06-members, 07-checkins, 08-control (juego de bases)
-// No toca ninguna base de datos: revisa los .sql y ejecútalos como propietario (marabunta-db/scripts/sbsql.sh). Es repetible
-// (on conflict do nothing) y determinista. Para quitarlo todo: scripts/seed-demo.js --remove imprime el SQL de borrado.
+// Generates SQL with sample data: demo accounts (is_seed = true, no access: banned and without a password) and reviews on a few
+// hundred places spread across Spain. The remaining places in the OSM dump still exist, without reviews.
+//   node scripts/seed-demo.js <output-folder>        → 01-users, 02-profiles, 03-places, 04-reviews (data), 05-groups, 06-members, 07-checkins, 08-control (bases game)
+// Does not touch any database: review the .sql files and run them as owner (marabunta-db/scripts/sbsql.sh). Repeatable
+// (on conflict do nothing) and deterministic. To remove everything: scripts/seed-demo.js --remove prints the deletion SQL.
 const fs = require('fs');
 const path = require('path');
 const zlib = require('zlib');
@@ -10,16 +10,16 @@ const crypto = require('crypto');
 const { CRITERIA } = require('../criteria');
 
 if (process.argv[2] === '--remove') {
-  console.log(`-- Borra todo lo demo: cuentas (y por cascada perfiles y reseñas) y los sitios que se quedaron sin ninguna reseña.
+  console.log(`-- Deletes all demo data: accounts (and, by cascade, profiles and reviews) and places left without any review.
 delete from auth.users where raw_user_meta_data->>'seed' = 'poyo';
 delete from poyo.groups g where not exists (select 1 from poyo.group_members m where m.group_id = g.id);
 delete from poyo.places p where p.id like 'osm-%' and not exists (select 1 from poyo.reviews r where r.place_id = p.id);`);
   process.exit(0);
 }
-const OUT = process.argv[2] || (console.error('Uso: node scripts/seed-demo.js <carpeta-de-salida>'), process.exit(1));
+const OUT = process.argv[2] || (console.error('Usage: node scripts/seed-demo.js <output-folder>'), process.exit(1));
 fs.mkdirSync(OUT, { recursive: true });
 
-// ---- datos de entrada y azar repetible ----
+// ---- input data and repeatable randomness ----
 const dumpPath = path.join(__dirname, '..', 'data', 'osm', fs.existsSync(path.join(__dirname, '..', 'data', 'osm', 'spain.json')) ? 'spain.json' : 'spain.json.gz');
 const raw = fs.readFileSync(dumpPath);
 const { items } = JSON.parse((dumpPath.endsWith('.gz') ? zlib.gunzipSync(raw) : raw).toString('utf8'));
@@ -30,7 +30,7 @@ const weighted = (ws) => { let r = rnd() * ws.reduce((a, b) => a + b, 0); for (l
 const uuid = (s) => { const h = crypto.createHash('md5').update(s).digest('hex'); return `${h.slice(0, 8)}-${h.slice(8, 12)}-4${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`; };
 const lit = (s) => `'${String(s).replace(/'/g, "''")}'`;
 
-// ---- sitios: una malla de ~0,2° (≈20 km); 1 sitio por celda y hasta 4 en las celdas con muchísimos (ciudades) ----
+// ---- places: a ~0.2° grid (≈20 km); 1 place per cell and up to 4 in cells with very many (cities) ----
 const TYPE = { b: 'bench', p: 'picnic', f: 'fountain', s: 'shop' };
 const cells = new Map();
 for (const it of items) { const k = Math.floor(it[1] / 0.2) + ',' + Math.floor(it[2] / 0.2); (cells.get(k) || cells.set(k, []).get(k)).push(it); }
@@ -43,7 +43,7 @@ for (const list of cells.values()) {
 chosen.sort(() => rnd() - 0.5);
 const places = chosen.slice(0, 900);
 
-// ---- cuentas demo: 3 por región (cuadrícula de 1,5°) que tenga sitios elegidos; cada una solo reseña en su región ----
+// ---- demo accounts: 3 per region (1.5° grid) that has chosen places; each one only reviews within its region ----
 const NAMES = ['Lucia', 'Pablo', 'Marta', 'Diego', 'Carmen', 'Javi', 'Elena', 'Sergio', 'Nuria', 'Andres', 'Paula', 'Hugo', 'Irene', 'Ruben', 'Alba', 'Mario', 'Rocio', 'Oscar', 'Sara', 'Dani', 'Noelia', 'Iker', 'Laura', 'Adri', 'Ines', 'Gonzalo', 'Marina', 'Cristian', 'Ana', 'Raul'];
 const TAGS = ['_paseos', '.banquito', '_y_sol', '88', '_sombra', '_urbana', '_tranqui', '92', '.bcn', '_vistas', '_picnic', '77', '_peatonal', '_siesta', '95'];
 const BIOS = ['Siempre con un libro y buscando banco con sombra.', 'Paseo al perro a diario y me conozco los bancos del barrio.', 'Cafe en mano, vistas y tranquilidad.', 'Aficionada a sentarse a mirar la gente pasar.',
@@ -63,8 +63,8 @@ for (const r of regions) {
   usersByRegion.set(r, list);
 }
 
-// ---- reseñas ----
-const TEXT = { // por tipo y tono (bajo / medio / alto)
+// ---- reviews ----
+const TEXT = { // by type and tone (low / medium / high)
   bench: [['Está bastante deteriorado y casi no da sombra.', 'Incómodo y con ruido de tráfico; he visto mejores.', 'Cumple, pero el respaldo está roto.'],
     ['Normalito: sirve para un descanso corto.', 'Un banco más, sin vistas pero tranquilo.', 'Ni fu ni fa, aunque hay sombra a ratos.'],
     ['Muy buen sitio para descansar, con sombra y tranquilidad.', 'Vistas estupendas al atardecer, lo recomiendo.', 'Cómodo, limpio y bien situado. Repetiré.', 'Ideal para leer un rato, casi nunca hay gente.']],
@@ -93,7 +93,7 @@ for (const p of places) {
   }
 }
 
-// ---- juego de bases: un grupo por región (sus 3 cuentas), visitas en los últimos 14 días y quién manda en cada banco ----
+// ---- bases game: one group per region (its 3 accounts), visits in the last 14 days and who rules each bench ----
 const GROUP_NAMES = ['Los Bancales', 'Sol y Sombra', 'Banda del Respaldo', 'Los Sentados', 'Tarde de Banco', 'Reyes del Paseo', 'La Peña del Parque', 'Siesta Club', 'Los Cuatro Bancos', 'Brisa Urbana',
   'Las Fuentes Claras', 'Atardecer FC', 'Los Madrugadores', 'Equipo Tranqui', 'Descansos Unidos', 'Respaldo Real', 'Los del Mirador', 'Banco y Pipas', 'Los Paseantes', 'Sombra Fiel',
   'La Tertulia', 'Los Jubilados Pro', 'Parque Central', 'Los Pícnic', 'Sentada Total', 'Club del Banco', 'Vistas al Río', 'Brigada Verde', 'Los Descansillos', 'Tardes de Sol',
@@ -114,12 +114,12 @@ const neighbours = (r) => { const [a, b] = r.split(',').map(Number); return [[a 
 const madridDay = (ms) => new Date(ms).toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 const checkinRows = [], controlRows = [], usedDay = new Set();
 for (const p of places) {
-  if (!['b', 'p'].includes(p[3])) continue; // solo bancos y mesas de pícnic se pueden reclamar
+  if (!['b', 'p'].includes(p[3])) continue; // only benches and picnic tables can be claimed
   const r = region(p[1], p[2]), own = groupByRegion.get(r), rivals = neighbours(r);
   const active = [own, ...(rnd() < 0.3 && rivals.length ? [pick(rivals)] : [])];
   const scores = new Map();
   active.forEach((g, idx) => {
-    const n = idx === 0 ? 1 + weighted([30, 25, 20, 15, 10]) : 1 + weighted([55, 30, 15]); // el grupo de la zona va más; el visitante, menos
+    const n = idx === 0 ? 1 + weighted([30, 25, 20, 15, 10]) : 1 + weighted([55, 30, 15]); // the local group checks in more; the visitor, less
     for (let k = 0; k < n; k++) {
       const u = pick(g.members), at = SOON - rnd() * 13.5 * DAY, day = madridDay(at), key = p[0] + u.id + day;
       if (usedDay.has(key)) continue;
@@ -135,10 +135,10 @@ for (const p of places) {
   if (top) controlRows.push(`(${lit(p[0])}, ${lit(top.g.id)}, ${lit(new Date(top.first).toISOString())})`);
 }
 
-// ---- salida ----
+// ---- output ----
 const chunks = (rows, n) => Array.from({ length: Math.ceil(rows.length / n) }, (_, i) => rows.slice(i * n, (i + 1) * n));
 const w = (f, s) => fs.writeFileSync(path.join(OUT, f), s + '\n');
-w('01-users.sql', `-- Cuentas demo en la cuenta común: baneadas (no pueden entrar) y marcadas en raw_user_meta_data.seed = 'poyo'.
+w('01-users.sql', `-- Demo accounts in the shared auth: banned (cannot sign in) and marked with raw_user_meta_data.seed = 'poyo'.
 insert into auth.users (id, instance_id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, banned_until, created_at, updated_at, is_sso_user, is_anonymous) values
 ${users.map((u) => `(${lit(u.id)}, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', 'seed-${u.n}@poyo.invalid', now(), '{"provider":"email","providers":["email"]}', '{"seed":"poyo"}', '2099-01-01', now(), now(), false, false)`).join(',\n')}
 on conflict (id) do nothing;`);
@@ -155,5 +155,5 @@ ${groups.flatMap((g) => g.members.map((u) => `(${lit(g.id)}, ${lit(u.id)})`)).jo
 on conflict do nothing;`);
 chunks(checkinRows, 300).forEach((c, i) => w(`07-checkins-${i + 1}.sql`, `insert into poyo.checkins (place_id, user_id, group_id, lat, lng, accuracy, points, day, at) values\n${c.join(',\n')}\non conflict do nothing;`));
 w('08-control.sql', `insert into poyo.place_control (place_id, group_id, since) values\n${controlRows.join(',\n')}\non conflict do nothing;`);
-console.log(`${groups.length} grupos, ${checkinRows.length} check-ins y ${controlRows.length} bancos con dueño`);
-console.log(`${users.length} cuentas demo en ${regions.length} regiones, ${places.length} sitios con reseñas (de ${items.length} en el volcado), ${reviewRows.length} reseñas → ${OUT}`);
+console.log(`${groups.length} groups, ${checkinRows.length} check-ins and ${controlRows.length} benches with an owner`);
+console.log(`${users.length} demo accounts in ${regions.length} regions, ${places.length} places with reviews (of ${items.length} in the dump), ${reviewRows.length} reviews → ${OUT}`);

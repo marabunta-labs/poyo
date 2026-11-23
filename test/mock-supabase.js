@@ -1,12 +1,12 @@
-// Supabase simulado SOLO para pruebas: acceso con contraseña, /auth/v1/user y Storage en memoria.
-// uso: MOCK_USERS='{"lucia@test.local":"<uuid>"}' node test/mock-supabase.js   (contraseña de todos: secret1)
+// Mock Supabase for TESTS ONLY: password login, /auth/v1/user and in-memory Storage.
+// usage: MOCK_USERS='{"lucia@test.local":"<uuid>"}' node test/mock-supabase.js   (password for all: secret1)
 const http = require('node:http');
 const users = JSON.parse(process.env.MOCK_USERS || '{}');
 const files = new Map();
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const jwt = (sub, email) => `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub, email, aud: 'authenticated', role: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 })}.sig`;
 const userOf = (id, email) => ({ id, email, aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() });
-// supabase-js sube los Blob como multipart/form-data: nos quedamos con el contenido del archivo.
+// supabase-js uploads Blobs as multipart/form-data: we keep the file content.
 const filePart = (raw, type = '') => {
   const m = /boundary=(.+)$/.exec(type); if (!m) return raw;
   const sep = Buffer.from('--' + m[1]); let pos = 0;

@@ -1,5 +1,5 @@
-// Convierte los fotogramas de promo/record.mjs en un mp4 vertical (1080x1920, 30 fps, H.264) respetando el tiempo real de cada fotograma.
-//   node promo/assemble.mjs [carpeta-de-fotogramas] [salida.mp4]
+// Converts the frames from promo/record.mjs into a vertical mp4 (1080x1920, 30 fps, H.264), respecting each frame's real timing.
+//   node promo/assemble.mjs [frames-folder] [output.mp4]
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
