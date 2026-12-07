@@ -718,7 +718,8 @@ http.createServer((req, res) => {
   if (url.pathname.startsWith('/api/')) {
     return api(req, res, url).catch((e) => {
       if (!(e instanceof HttpError)) console.error(e);
-      if (!res.headersSent) send(res, e.code || 500, { error: e instanceof HttpError ? e.message : 'Error interno' });
+      // Only HttpError carries an HTTP status; other errors (e.g. ECONNREFUSED from the DB) are a 500.
+      if (!res.headersSent) send(res, e instanceof HttpError ? e.code : 500, { error: e instanceof HttpError ? e.message : 'Error interno' });
     });
   }
   const rel = url.pathname === '/' ? 'index.html' : PAGES[url.pathname] || url.pathname;

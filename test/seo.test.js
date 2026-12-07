@@ -41,3 +41,9 @@ test('HSTS is sent, unknown paths still 404 and /api/ is still routed', async ()
   assert.equal((await get('/nope')).status, 404);
   const api = await get('/api/config'); assert.equal(api.status, 200); assert.ok(api.headers.get('strict-transport-security'));
 });
+test('a database outage gives a 500 and does not bring the server down', async () => {
+  // The stub DATABASE_URL is unreachable, so any query fails with ECONNREFUSED.
+  const r = await get('/api/places');
+  assert.equal(r.status, 500);
+  assert.equal((await get('/robots.txt')).status, 200);
+});
