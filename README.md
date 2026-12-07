@@ -55,6 +55,8 @@ The full schema is in [`supabase/schema.sql`](supabase/schema.sql): to set up Po
 
 `npm install && npm start`. Tests: `DATABASE_URL=… ADMIN_DATABASE_URL=… node --test test/api.test.js` (needs a Postgres with Supabase, e.g. the `supabase/postgres` image, with `supabase/schema.sql` applied and a `poyo_app` with a password) and `node --test test/i18n.test.js`.
 
+## SEO and analytics
+Static pages `/que-es-poyo` and `/privacidad`, `robots.txt` and `sitemap.xml` live in `public/` (`server.js` maps the clean URLs). Google Analytics 4 is loaded only after the visitor accepts the cookie banner: the measurement ID is the `data-ga-id` attribute of the `consent-ga.js` script tag in each HTML page (empty = inert). Tests: `node --test test/seo.test.js`.
 ## Deploying (Render)
 Poyo runs on Render (free plan, Frankfurt): https://poyo-megc.onrender.com/. It is defined in `render.yaml` (Blueprint: *New → Blueprint* and pick this repo); you only need to paste the secrets `DATABASE_URL`, `SUPABASE_ANON_KEY` and `ADMINS`. Render checks `/api/config` and redeploys on every push.
 On the free plan the service sleeps after ~15 min without visits: the first load afterwards can take ~1 min.

@@ -33,7 +33,10 @@ const MIME = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.ico': 'image/x-icon', '.json': 'application/json',
+  '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8',
 };
+// Clean URLs for the static pages (the .html files are also reachable, but declare these as canonical).
+const PAGES = { '/privacidad': 'privacidad.html', '/que-es-poyo': 'que-es-poyo.html' };
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 const fail = (code, msg) => { throw new HttpError(code, msg); };
@@ -711,13 +714,14 @@ async function api(req, res, url) {
 
 http.createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   if (url.pathname.startsWith('/api/')) {
     return api(req, res, url).catch((e) => {
       if (!(e instanceof HttpError)) console.error(e);
       if (!res.headersSent) send(res, e.code || 500, { error: e instanceof HttpError ? e.message : 'Error interno' });
     });
   }
-  const rel = url.pathname === '/' ? 'index.html' : url.pathname;
+  const rel = url.pathname === '/' ? 'index.html' : PAGES[url.pathname] || url.pathname;
   const file = path.normalize(path.join(PUBLIC, rel));
   if (!file.startsWith(PUBLIC + path.sep)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, buf) => {
