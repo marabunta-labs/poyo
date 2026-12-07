@@ -1,0 +1,13 @@
+# Poyo
+
+> Poyo es el mapa colaborativo de bancos, fuentes y sitios para sentarse, con notas, reseñas y fotos de la gente. Gratis, sin instalar nada.
+
+## Pages
+- [Poyo · mapa de sitios para sentarse](https://poyo-megc.onrender.com/): Poyo es el mapa colaborativo de bancos, fuentes y sitios para sentarse, con notas, reseñas y fotos de la gente. Gratis, sin instalar nada.
+- [Qué es Poyo: mapa de bancos y sitios para sentarse](https://poyo-megc.onrender.com/que-es-poyo): Poyo es un mapa gratuito de bancos, fuentes y sitios para sentarse, con reseñas y fotos. Cómo funciona, para qué sirve y preguntas frecuentes.
+
+## About
+- [Marabunta Labs](https://marabunta-labs.vercel.app/): the lab that builds Poyo and other free tools.
+
+## Optional
+- [Política de privacidad y cookies](https://poyo-megc.onrender.com/privacidad): Qué datos trata Poyo: cuentas, ubicación, fotos, reseñas, amigos, mapas de terceros y Google Analytics solo con tu consentimiento. Cómo borrar tus datos.
