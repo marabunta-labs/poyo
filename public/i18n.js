@@ -185,6 +185,7 @@ const DICT = { en: {
   'Ya tienes perfil': 'You already have a profile', 'Elige tu nombre de usuario': 'Choose your username', 'El servicio de cuentas no responde': 'The accounts service is not responding',
   // página
   'Poyo · mapa de sitios para sentarse': 'Poyo · map of places to sit down',
+  'Qué es Poyo': 'What is Poyo', 'Privacidad': 'Privacy', 'Hecho por Marabunta Labs': 'Made by Marabunta Labs',
 } };
 
 const LANG = (() => {

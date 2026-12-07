@@ -165,3 +165,6 @@ label { display:grid; gap:4px; font-size:13px; }
   #panel .rrow b { min-width:46px; }
   #panel .sub { margin-bottom:8px; }
 }
+
+.seo-foot { position:absolute; z-index:400; left:12px; bottom:4px; font-size:11px; line-height:1.35; padding:2px 7px; border-radius:8px; background:#fbfaf6cc; }
+.seo-foot a { color:var(--ink); }
