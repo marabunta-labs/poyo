@@ -186,6 +186,7 @@ const DICT = { en: {
   // página
   'Poyo · mapa de sitios para sentarse': 'Poyo · map of places to sit down',
   'Qué es Poyo': 'What is Poyo', 'Privacidad': 'Privacy', 'Hecho por Marabunta Labs': 'Made by Marabunta Labs',
+  '☕ Invítame a un café': '☕ Buy me a coffee', 'Apoya este proyecto con una propina en Ko-fi': 'Support this project with a tip on Ko-fi',
 } };
 
 const LANG = (() => {
