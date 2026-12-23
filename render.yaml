@@ -12,4 +12,4 @@ services:
       - { key: SUPABASE_ANON_KEY, sync: false }     # public (anon) key; not the service_role
       - { key: ADMINS, sync: false }                # moderator usernames, comma-separated
       - { key: TRUST_PROXY, value: "1" }
-      - { key: POSTHOG_KEY, sync: false }           # optional: PostHog project API key (phc_...), for server error tracking
+      - { key: POSTHOG_KEY, value: "phc_xiJ7tjanLNM98CFPNi2uzRhVgbTNBtBsDoGhtNaD2css" }  # PostHog project API key (public, same as data-ph-key): server error tracking
