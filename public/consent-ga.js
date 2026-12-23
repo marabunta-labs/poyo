@@ -5,19 +5,22 @@
   var script = document.currentScript;
   var GA_ID = script && script.getAttribute("data-ga-id");
   if (!GA_ID) return;
+  // PostHog (product analytics + errors) rides on the same consent. Empty data-ph-key = off.
+  var PH_KEY = script.getAttribute("data-ph-key");
+  var PH_HOST = script.getAttribute("data-ph-host") || "https://eu.i.posthog.com";
   var PRIVACY = script.getAttribute("data-privacy") || "/privacy";
   var KEY = "ga-consent";
   var TEXT = {
     es: {
       label: "Aviso de cookies",
-      message: "Usamos Google Analytics para entender cómo se usa esta web y mejorarla. Solo se activa si lo aceptas.",
+      message: "Usamos Google Analytics y PostHog para entender cómo se usa esta web y mejorarla. Solo se activa si lo aceptas.",
       more: "Más información",
       accept: "Aceptar",
       reject: "Rechazar"
     },
     en: {
       label: "Cookie notice",
-      message: "We use Google Analytics to understand how this site is used and improve it. It only runs if you accept.",
+      message: "We use Google Analytics and PostHog to understand how this site is used and improve it. It only runs if you accept.",
       more: "Learn more",
       accept: "Accept",
       reject: "Reject"
@@ -48,6 +51,32 @@
     document.head.appendChild(s);
   }
 
+  function loadPH() {
+    if (!PH_KEY) return;
+    if (window.posthog && window.posthog.__loaded) { window.posthog.opt_in_capturing(); return; }
+    if (window.__phLoading) return;
+    window.__phLoading = true;
+    var s = document.createElement("script");
+    s.async = true;
+    s.src = PH_HOST.replace(".i.posthog.com", "-assets.i.posthog.com") + "/static/array.js";
+    s.onload = function () {
+      window.posthog.init(PH_KEY, {
+        api_host: PH_HOST, capture_pageview: true, capture_exceptions: true,
+        autocapture: false, disable_session_recording: true, person_profiles: "identified_only"
+      });
+    };
+    document.head.appendChild(s);
+  }
+
+  function stopPH() {
+    if (window.posthog && window.posthog.opt_out_capturing) window.posthog.opt_out_capturing();
+  }
+
+  // Safe to call from app code at any time: does nothing without consent or key.
+  window.phTrack = function (event, props) {
+    if (window.posthog && window.posthog.__loaded) window.posthog.capture(event, props);
+  };
+
   function stopGA() {
     window["ga-disable-" + GA_ID] = true;
     if (window.gtag) window.gtag("consent", "update", { analytics_storage: "denied" });
@@ -68,7 +97,7 @@
   function decide(value) {
     write(value);
     hide();
-    if (value === "granted") loadGA(); else stopGA();
+    if (value === "granted") { loadGA(); loadPH(); } else { stopGA(); stopPH(); }
   }
 
   function btn(label, value) {
@@ -109,6 +138,6 @@
   window.openCookieSettings = show;
 
   var saved = read();
-  if (saved === "granted") loadGA();
+  if (saved === "granted") { loadGA(); loadPH(); }
   else if (saved !== "denied") show();
 })();

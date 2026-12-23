@@ -19,6 +19,13 @@ let cfg = null, sb = null; // configuración pública y cliente de Supabase (cue
 const photoUrl = (f) => `${cfg.supabaseUrl}/storage/v1/object/public/${cfg.bucket}/${f}`;
 const token = async () => (sb ? (await sb.auth.getSession()).data.session?.access_token : null);
 
+const track = (event, props) => window.phTrack && window.phTrack(event, props);
+// Acciones que se miden (PostHog), por método y ruta de la API.
+const API_EVENTS = [
+  ['POST', /^\/places$/, 'place_created'], ['POST', /^\/places\/[^/]+\/reviews$/, 'review_created'],
+  ['POST', /^\/places\/[^/]+\/checkin$/, 'place_checkin'], ['POST', /^\/groups$/, 'group_created'],
+  ['POST', /^\/groups\/join$/, 'group_joined'], ['GET', /^\/route$/, 'route_calculated'], ['GET', /^\/geocode$/, 'search_done'],
+];
 async function api(method, url, body) {
   const tk = await token();
   const r = await fetch('/api' + url, {
@@ -26,7 +33,13 @@ async function api(method, url, body) {
     body: body && JSON.stringify(body),
   });
   const data = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error(t(data.error || 'Error')), { status: r.status });
+  const path = url.split('?')[0];
+  if (!r.ok) {
+    if (r.status >= 500) track('api_error', { method, path: path.replace(/^\/(places|reviews|users)\/[^/]+/, '/$1/:id'), status: r.status });
+    throw Object.assign(new Error(t(data.error || 'Error')), { status: r.status });
+  }
+  const ev = API_EVENTS.find(([m, re]) => m === method && re.test(path));
+  if (ev) track(ev[2]);
   return data;
 }
 
@@ -126,7 +139,7 @@ rebuildGameFilter();
 gameSel.onfocus = rebuildGameFilter; // la lista de grupos sale de los sitios ya cargados
 gameSel.onchange = () => { gameFilter = gameSel.value; applyFilters(); };
 function setGame(on) { // activar o desactivar el modo juego: aros, filtro, fichas del banco y botón flotante
-  gameOn = on; setPref('game', on ? '1' : '0');
+  gameOn = on; setPref('game', on ? '1' : '0'); track('game_mode_toggled', { on });
   if (!on) gameFilter = 'all';
   markers.forEach((mk, id) => mk.setIcon(icon(places.get(id))));
   rebuildGameFilter(); applyFilters(); refreshGameAlert();
@@ -179,7 +192,7 @@ async function loadClusters(b) {
         .on('click', () => map.setView([lat, lng], Math.min(map.getZoom() + 2, 17))).addTo(clusterLayer);
     });
     $('status').textContent = t('{n} sitios en esta zona', { n: total });
-  } catch (e) { if (e.name !== 'AbortError') $('status').textContent = t('No se pudo cargar OpenStreetMap · mueve el mapa para reintentar'); }
+  } catch (e) { if (e.name !== 'AbortError') { track('osm_load_failed'); $('status').textContent = t('No se pudo cargar OpenStreetMap · mueve el mapa para reintentar'); } }
 }
 function pruneMarkers(b) { // con mucho movimiento se acumulan miles de marcadores: quitamos los sin reseñas que quedan lejos
   if (markers.size < 2500) return;

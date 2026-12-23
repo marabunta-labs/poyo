@@ -24,6 +24,29 @@ if (!process.env.DATABASE_URL || !SUPABASE_URL || !SUPABASE_ANON_KEY) {
   console.error('Faltan DATABASE_URL, SUPABASE_URL o SUPABASE_ANON_KEY (ver README).');
   process.exit(1);
 }
+// Server errors to PostHog (Error Tracking), with plain fetch so Poyo keeps `pg` as its only dependency.
+// No-op without POSTHOG_KEY. Same message at most once a minute, so a DB outage does not flood the quota.
+const PH_KEY = process.env.POSTHOG_KEY || '';
+const PH_HOST = (process.env.POSTHOG_HOST || 'https://eu.i.posthog.com').replace(/\/$/, '');
+const phSeen = new Map();
+function reportError(e, req) {
+  if (!PH_KEY) return;
+  const value = String((e && e.message) || e);
+  if (Date.now() - (phSeen.get(value) || 0) < 60000) return;
+  phSeen.set(value, Date.now());
+  fetch(PH_HOST + '/capture/', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: AbortSignal.timeout(5000),
+    body: JSON.stringify({
+      api_key: PH_KEY, event: '$exception', distinct_id: 'poyo-server',
+      properties: {
+        $process_person_profile: false, $geoip_disable: true, $host: req.headers.host, source: 'server',
+        path: req.url.split('?')[0].replace(/^\/api\/(places|reviews|users)\/[^/]+/, '/api/$1/:id'),
+        $exception_list: [{ type: (e && e.name) || 'Error', value, mechanism: { handled: true, synthetic: false }, stacktrace: { type: 'raw', frames: [] } }],
+        $exception_stack_trace_raw: e && e.stack,
+      },
+    }),
+  }).catch(() => {});
+}
 const pool = new Pool({ connectionString: process.env.DATABASE_URL, max: 8, idleTimeoutMillis: 30000 });
 pool.on('error', (e) => console.error('pg', e.message));
 const q = async (sql, params = []) => (await pool.query(sql, params)).rows;
@@ -717,7 +740,7 @@ http.createServer((req, res) => {
   res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
   if (url.pathname.startsWith('/api/')) {
     return api(req, res, url).catch((e) => {
-      if (!(e instanceof HttpError)) console.error(e);
+      if (!(e instanceof HttpError)) { console.error(e); reportError(e, req); }
       // Only HttpError carries an HTTP status; other errors (e.g. ECONNREFUSED from the DB) are a 500.
       if (!res.headersSent) send(res, e instanceof HttpError ? e.code : 500, { error: e instanceof HttpError ? e.message : 'Error interno' });
     });
