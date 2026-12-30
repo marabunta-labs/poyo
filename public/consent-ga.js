@@ -62,8 +62,12 @@
     s.onload = function () {
       window.posthog.init(PH_KEY, {
         api_host: PH_HOST, capture_pageview: true, capture_exceptions: true,
+        // rejecting also deletes PostHog's cookie and stored data
+        opt_out_persistence_by_default: true,
         autocapture: false, disable_session_recording: true, person_profiles: "identified_only"
       });
+      // PostHog remembers an earlier rejection; we only get here with consent
+      if (window.posthog.has_opted_out_capturing()) window.posthog.opt_in_capturing();
     };
     document.head.appendChild(s);
   }
